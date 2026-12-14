@@ -1,0 +1,851 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Strawberry Yogurt Shop 🍓</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#fff5f7;color:#563843;font-family:Arial,sans-serif}
+header{background:#ff789b;color:white;text-align:center;padding:22px}
+h1{margin:0 0 8px}
+.wrap{max-width:1050px;margin:auto;padding:18px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.card{background:white;border:1px solid #f5d5dd;border-radius:16px;padding:18px;margin-bottom:16px;box-shadow:0 3px 12px #0000000b}
+h2{color:#e74775;margin-top:0}
+label{display:block;font-weight:bold;margin:12px 0 7px}
+input,textarea{width:100%;padding:12px;border:1px solid #efbdcb;border-radius:9px;font:inherit}
+input[type=radio],input[type=checkbox]{width:auto;accent-color:#ff668b}
+.opts{display:flex;gap:9px;flex-wrap:wrap}
+.opt{background:#fff1f5;padding:10px;border-radius:9px;border:1px solid #f5d5dd}
+.btn{border:0;border-radius:10px;padding:12px 15px;font-weight:bold;cursor:pointer}
+.primary{background:#ed4d79;color:white;width:100%;margin-top:10px}
+.soft{background:#ffe1e9;color:#ad3157}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.qty button{background:#ff789b;color:white}
+.qty strong{padding:0 12px}
+.item,.ticket{padding:12px;margin:9px 0;border:1px solid #f3cbd6;border-radius:11px;background:#fffafb}
+.muted{color:#8b737b;font-size:13px}
+.total{font-size:21px;color:#e74775;font-weight:bold;margin-top:12px}
+.hidden{display:none!important}
+.notice{background:#e6f8eb;color:#216c3b;padding:13px;border-radius:10px;margin-top:12px}
+.error{background:#fff0f0;color:#a22;padding:12px;border-radius:10px;margin-top:10px}
+.stock{display:flex;justify-content:space-between;align-items:center;padding:10px;border-bottom:1px solid #f5d5dd}
+@media(max-width:720px){.grid{grid-template-columns:1fr}}
+</style>
+</head>
+
+<body>
+
+<header>
+<h1>🍓 Strawberry Yogurt Shop</h1>
+<div>โยเกิร์ตสตรอว์เบอร์รี่ เติมความสดใสได้ทุกวัน 💗</div>
+<p>
+<button class="btn soft" onclick="showShop()">หน้าร้าน</button>
+<button class="btn soft" onclick="showLogin()">เข้าสู่ระบบแม่ค้า</button>
+</p>
+</header>
+
+<main class="wrap">
+
+<section id="shop">
+
+<div class="card" style="text-align:center">
+<div style="font-size:60px">🍓🫐🥣</div>
+<h2>เลือกโยเกิร์ตถ้วยโปรด</h2>
+<p>เลือกขนาด รสชาติ และท็อปปิ้งได้ตามใจ</p>
+</div>
+
+<div class="grid">
+
+<div class="card">
+
+<h2>🛍️ เลือกสินค้า</h2>
+
+<label>ขนาดถ้วย</label>
+
+<div class="opts">
+<label class="opt">
+<input type="radio" name="size" value="ใหญ่" data-p="35" checked onchange="price()">
+ใหญ่ 35 บาท
+</label>
+
+<label class="opt">
+<input type="radio" name="size" value="กลาง" data-p="30" onchange="price()">
+กลาง 30 บาท
+</label>
+
+<label class="opt">
+<input type="radio" name="size" value="เล็ก" data-p="25" onchange="price()">
+เล็ก 25 บาท
+</label>
+</div>
+
+<label>รสชาติ</label>
+
+<div class="opts">
+<label class="opt">
+<input type="radio" name="flavor" value="สตรอว์เบอร์รี่" checked>
+🍓 สตรอว์เบอร์รี่
+</label>
+
+<label class="opt">
+<input type="radio" name="flavor" value="บลูเบอร์รี่">
+🫐 บลูเบอร์รี่
+</label>
+</div>
+
+<label>ท็อปปิ้ง (อย่างละ 5 บาท)</label>
+<div id="toppings" class="opts">กำลังโหลด…</div>
+
+<label>จำนวน</label>
+
+<div class="qty">
+<button class="btn" onclick="qty=Math.max(1,qty-1);document.getElementById('q').textContent=qty">−</button>
+<strong id="q">1</strong>
+<button class="btn" onclick="qty++;document.getElementById('q').textContent=qty">+</button>
+</div>
+
+<p class="total" id="unitPrice">35 บาท/ถ้วย</p>
+
+<button class="btn primary" onclick="addCart()">เพิ่มลงตะกร้า 🧺</button>
+
+</div>
+
+<div>
+
+<div class="card">
+<h2>🧺 ตะกร้าสินค้า</h2>
+<div id="cart"></div>
+<div class="total" id="sum">รวม 0 บาท</div>
+</div>
+
+<div class="card">
+
+<h2>📝 ข้อมูลผู้สั่งซื้อ</h2>
+
+<label>ชื่อ</label>
+<input id="cname" placeholder="ชื่อผู้สั่งซื้อ">
+
+<label>เบอร์โทรศัพท์</label>
+<input id="phone" placeholder="เบอร์โทรศัพท์">
+
+<label>ที่อยู่ / จุดรับสินค้า</label>
+<textarea id="address" placeholder="กรอกที่อยู่หรือจุดรับสินค้า"></textarea>
+
+<label>วิธีชำระเงิน</label>
+
+<div class="opts">
+<label class="opt">
+<input type="radio" name="pay" value="cash" checked>
+เงินสด
+</label>
+
+<label class="opt">
+<input type="radio" name="pay" value="transfer">
+เงินโอน
+</label>
+</div>
+
+<button class="btn primary" id="checkout" onclick="checkout()">
+ยืนยันคำสั่งซื้อ 💗
+</button>
+
+<div id="result"></div>
+
+</div>
+</div>
+</div>
+</section>
+
+<section id="login" class="hidden">
+
+<div class="card" style="max-width:430px;margin:25px auto">
+
+<h2>🔐 เข้าสู่ระบบแม่ค้า</h2>
+
+<label>อีเมล</label>
+<input id="email" type="email" autocomplete="username">
+
+<label>รหัสผ่าน</label>
+<input id="password" type="password" autocomplete="current-password">
+
+<div id="loginError"></div>
+
+<button class="btn primary" onclick="login()">เข้าสู่ระบบ</button>
+
+<button class="btn soft" style="width:100%;margin-top:8px" onclick="showShop()">
+กลับหน้าร้าน
+</button>
+
+</div>
+</section>
+
+<section id="merchant" class="hidden">
+
+<div class="row">
+<h2>🍓 ระบบแม่ค้า</h2>
+<button class="btn soft" onclick="logout()">ออกจากระบบ</button>
+</div>
+
+<div class="card">
+<h2>📦 รายการคำสั่งซื้อ</h2>
+<div id="orders">กำลังโหลด…</div>
+</div>
+
+<div class="card">
+<h2>🧁 จัดการท็อปปิ้ง</h2>
+<p class="muted">ปิดรายการที่หมด ลูกค้าจะเลือกไม่ได้</p>
+<div id="stock"></div>
+</div>
+
+</section>
+
+</main>
+
+<footer style="text-align:center;color:#aa8c97;padding:20px">
+Strawberry Yogurt Shop 🍓
+</footer>
+
+<script>
+
+// ===================================
+// 1. เชื่อมต่อ SUPABASE
+// ===================================
+
+const SUPABASE_URL = "ใส่_PROJECT_URL";
+const SUPABASE_ANON_KEY = "ใส่_ANON_PUBLIC_KEY";
+
+const db = window.supabase.createClient(
+    SUPABASE_URL,
+    SUPABASE_ANON_KEY
+);
+
+const names = [
+    "คอนเฟลก",
+    "เยลลี่",
+    "ลูกเกด",
+    "เม็ดสี",
+    "วิปครีม"
+];
+
+let qty = 1;
+let cart = [];
+let stock = {};
+let channel = null;
+
+const $ = id => document.getElementById(id);
+
+const money = n =>
+    Number(n).toLocaleString("th-TH") + " บาท";
+
+const esc = s =>
+    String(s ?? "").replace(/[&<>"']/g, c => ({
+        "&":"&amp;",
+        "<":"&lt;",
+        ">":"&gt;",
+        '"':"&quot;",
+        "'":"&#39;"
+    }[c]));
+
+
+// ===================================
+// 2. เปลี่ยนหน้า
+// ===================================
+
+function showShop() {
+
+    ["shop","login","merchant"].forEach(x =>
+        $(x).classList.add("hidden")
+    );
+
+    $("shop").classList.remove("hidden");
+}
+
+function showLogin() {
+
+    ["shop","login","merchant"].forEach(x =>
+        $(x).classList.add("hidden")
+    );
+
+    $("login").classList.remove("hidden");
+}
+
+
+// ===================================
+// 3. คำนวณราคาสินค้า
+// ===================================
+
+function price() {
+
+    let p =
+        Number(document.querySelector('[name=size]:checked').dataset.p)
+        +
+        document.querySelectorAll(".top:checked").length * 5;
+
+    $("unitPrice").textContent = money(p) + "/ถ้วย";
+}
+
+
+// ===================================
+// 4. โหลดสถานะท็อปปิ้งจาก SUPABASE
+// ===================================
+
+async function loadStock() {
+
+    let {data,error} = await db
+        .from("topping_stock")
+        .select("*");
+
+    if(error) {
+
+        $("toppings").textContent =
+            "ตั้งค่าตาราง topping_stock ใน Supabase ก่อน";
+
+        return;
+    }
+
+    stock = {};
+
+    data.forEach(x => {
+        stock[x.name] = x.available;
+    });
+
+    $("toppings").innerHTML = names.map(n => `
+        <label class="opt" style="${stock[n] ? "" : "opacity:.4"}">
+            <input
+                class="top"
+                type="checkbox"
+                value="${esc(n)}"
+                ${stock[n] ? "" : "disabled"}
+                onchange="price()"
+            >
+            ${esc(n)} (+5)
+        </label>
+    `).join("");
+
+    price();
+}
+
+
+// ===================================
+// 5. เพิ่มสินค้าลงตะกร้า
+// ===================================
+
+function addCart() {
+
+    let size =
+        document.querySelector('[name=size]:checked').value;
+
+    let flavor =
+        document.querySelector('[name=flavor]:checked').value;
+
+    let tops = [
+        ...document.querySelectorAll(".top:checked")
+    ].map(x => x.value);
+
+    let p =
+        Number(document.querySelector('[name=size]:checked').dataset.p)
+        + tops.length * 5;
+
+    let key = [size,flavor,...tops].join("|");
+
+    let old = cart.find(x => x.key === key);
+
+    if(old) {
+
+        old.qty += qty;
+
+    } else {
+
+        cart.push({
+            key,
+            size,
+            flavor,
+            tops,
+            p,
+            qty
+        });
+
+    }
+
+    qty = 1;
+
+    $("q").textContent = 1;
+
+    document.querySelector('[name=size][value="ใหญ่"]').checked = true;
+
+    document.querySelectorAll(".top").forEach(x => {
+        x.checked = false;
+    });
+
+    price();
+    drawCart();
+}
+
+
+// ===================================
+// 6. แสดงตะกร้าสินค้า
+// ===================================
+
+function drawCart() {
+
+    $("cart").innerHTML = cart.length
+        ? cart.map((x,i) => `
+            <div class="item">
+
+                <b>${esc(x.flavor)} / ${esc(x.size)}</b>
+
+                <br>
+
+                <small>
+                    ท็อปปิ้ง:
+                    ${x.tops.map(esc).join(", ") || "ไม่เพิ่ม"}
+                </small>
+
+                <div class="row">
+
+                    <span>
+                        ${money(x.p)} × ${x.qty}
+                    </span>
+
+                    <span>
+
+                        <button class="btn soft"
+                            onclick="cart[${i}].qty=Math.max(1,cart[${i}].qty-1);drawCart()">
+                            −
+                        </button>
+
+                        <button class="btn soft"
+                            onclick="cart[${i}].qty++;drawCart()">
+                            +
+                        </button>
+
+                        <button class="btn soft"
+                            onclick="cart.splice(${i},1);drawCart()">
+                            ลบ
+                        </button>
+
+                    </span>
+
+                </div>
+
+            </div>
+        `).join("")
+        : "<p class=muted>ยังไม่มีสินค้าในตะกร้า</p>";
+
+    $("sum").textContent =
+        "รวม " +
+        money(cart.reduce((s,x) => s+x.p*x.qty,0));
+}
+
+
+// ===================================
+// 7. ยืนยันคำสั่งซื้อ
+// ===================================
+
+async function checkout() {
+
+    let name = $("cname").value.trim();
+    let phone = $("phone").value.trim();
+    let address = $("address").value.trim();
+
+    let pay =
+        document.querySelector('[name=pay]:checked').value;
+
+    let total =
+        cart.reduce((s,x) => s+x.p*x.qty,0);
+
+    if(!cart.length) {
+
+        $("result").innerHTML =
+            '<div class=error>กรุณาเพิ่มสินค้าลงตะกร้า</div>';
+
+        return;
+    }
+
+    if(!name || !phone || !address) {
+
+        $("result").innerHTML =
+            '<div class=error>กรุณากรอกข้อมูลให้ครบ</div>';
+
+        return;
+    }
+
+    let id = crypto.randomUUID();
+
+    let queue =
+        "Q" + Date.now().toString().slice(-7);
+
+    $("checkout").disabled = true;
+
+    try {
+
+        let {error} = await db
+            .from("orders")
+            .insert({
+                id,
+                queue_no:queue,
+                customer_name:name,
+                phone,
+                address,
+                payment_method:pay,
+                total,
+                status:"รอดำเนินการ"
+            });
+
+        if(error) throw error;
+
+        let items = cart.map(x => ({
+            order_id:id,
+            product_name:`โยเกิร์ต${x.flavor} (${x.size})`,
+            quantity:x.qty,
+            unit_price:x.p,
+            toppings:x.tops,
+            line_total:x.p*x.qty
+        }));
+
+        let r = await db
+            .from("order_items")
+            .insert(items);
+
+        if(r.error) throw r.error;
+
+        cart = [];
+
+        drawCart();
+
+        $("result").innerHTML = `
+            <div class=notice>
+
+                <b>สั่งซื้อสำเร็จ 💗</b>
+
+                <br>
+
+                หมายเลขคิว:
+                <b>${queue}</b>
+
+                <br>
+
+                ยอดรวม:
+                ${money(total)}
+
+                <br>
+
+                กรุณาจำหมายเลขคิวไว้
+
+            </div>
+        `;
+
+        $("cname").value = "";
+        $("phone").value = "";
+        $("address").value = "";
+
+    } catch(e) {
+
+        $("result").innerHTML =
+            '<div class=error>ส่งคำสั่งซื้อไม่สำเร็จ: '
+            + esc(e.message)
+            + '</div>';
+
+    } finally {
+
+        $("checkout").disabled = false;
+
+    }
+}
+
+
+// ===================================
+// 8. เข้าสู่ระบบแม่ค้า
+// ===================================
+
+async function login() {
+
+    let {error} = await db.auth.signInWithPassword({
+
+        email:$("email").value.trim(),
+
+        password:$("password").value
+
+    });
+
+    if(error) {
+
+        $("loginError").innerHTML =
+            '<div class=error>' + esc(error.message) + '</div>';
+
+        return;
+    }
+
+    await enterMerchant();
+}
+
+
+// ===================================
+// 9. ตรวจสอบสิทธิ์แม่ค้า
+// ===================================
+
+async function enterMerchant() {
+
+    let {data:{user}} = await db.auth.getUser();
+
+    let {data,error} = await db
+        .from("merchant_profiles")
+        .select("user_id")
+        .eq("user_id",user.id)
+        .maybeSingle();
+
+    if(error || !data) {
+
+        await db.auth.signOut();
+
+        $("loginError").innerHTML =
+            '<div class=error>บัญชีนี้ยังไม่ได้รับสิทธิ์แม่ค้า</div>';
+
+        showLogin();
+
+        return;
+    }
+
+    ["shop","login","merchant"].forEach(x =>
+        $(x).classList.add("hidden")
+    );
+
+    $("merchant").classList.remove("hidden");
+
+    await loadOrders();
+
+    await loadMerchantStock();
+
+    if(channel) db.removeChannel(channel);
+
+    channel = db.channel("orders-live")
+        .on(
+            "postgres_changes",
+            {
+                event:"*",
+                schema:"public",
+                table:"orders"
+            },
+            loadOrders
+        )
+        .subscribe();
+}
+
+
+// ===================================
+// 10. แสดงคำสั่งซื้อให้แม่ค้า
+// ===================================
+
+async function loadOrders() {
+
+    let {data,error} = await db
+        .from("orders")
+        .select("*,order_items(*)")
+        .order("created_at",{ascending:false});
+
+    if(error) {
+
+        $("orders").innerHTML =
+            '<div class=error>' + esc(error.message) + '</div>';
+
+        return;
+    }
+
+    if(!data.length) {
+
+        $("orders").innerHTML = "<p>ยังไม่มีออเดอร์</p>";
+
+        return;
+    }
+
+    $("orders").innerHTML = data.map(o => `
+
+        <div class=ticket>
+
+            <div class=row>
+
+                <b>คิว ${esc(o.queue_no || "-")}</b>
+
+                <b class=pill>${esc(o.status)}</b>
+
+            </div>
+
+            <p>
+                ลูกค้า:
+                ${esc(o.customer_name)}
+                |
+                ${esc(o.phone)}
+            </p>
+
+            <p>
+                ที่อยู่:
+                ${esc(o.address)}
+            </p>
+
+            <p>
+                ชำระ:
+                ${o.payment_method === "cash" ? "เงินสด" : "เงินโอน"}
+            </p>
+
+            ${(o.order_items || []).map(i => `
+
+                <p>
+                    • ${esc(i.product_name)}
+                    × ${i.quantity}
+
+                    | ท็อปปิ้ง:
+                    ${esc((i.toppings || []).join(", ") || "-")}
+
+                    | ${money(i.line_total)}
+                </p>
+
+            `).join("")}
+
+            <b>รวม ${money(o.total)}</b>
+
+            <p class=muted>
+                ${new Date(o.created_at).toLocaleString("th-TH")}
+            </p>
+
+            <button class="btn soft"
+                onclick="status('${o.id}','กำลังจัดเตรียม')">
+                กำลังจัดเตรียม
+            </button>
+
+            <button class="btn primary"
+                style="width:auto"
+                onclick="status('${o.id}','จัดส่งแล้ว')">
+                เสร็จสิ้น
+            </button>
+
+        </div>
+
+    `).join("");
+}
+
+
+// ===================================
+// 11. เปลี่ยนสถานะคำสั่งซื้อ
+// ===================================
+
+async function status(id,s) {
+
+    let {error} = await db
+        .from("orders")
+        .update({status:s})
+        .eq("id",id);
+
+    if(error) {
+
+        alert(error.message);
+
+    } else {
+
+        loadOrders();
+
+    }
+}
+
+
+// ===================================
+// 12. จัดการท็อปปิ้ง
+// ===================================
+
+async function loadMerchantStock() {
+
+    let {data,error} = await db
+        .from("topping_stock")
+        .select("*");
+
+    if(error) {
+
+        $("stock").textContent = error.message;
+
+        return;
+    }
+
+    $("stock").innerHTML = data.map(x => `
+
+        <div class=stock>
+
+            <b>${esc(x.name)}</b>
+
+            <label>
+                <input
+                    type=checkbox
+                    ${x.available ? "checked" : ""}
+                    onchange="setStock('${esc(x.name)}',this.checked)"
+                >
+                มีสินค้า
+            </label>
+
+        </div>
+
+    `).join("");
+}
+
+
+async function setStock(n,v) {
+
+    let {error} = await db
+        .from("topping_stock")
+        .update({available:v})
+        .eq("name",n);
+
+    if(error) alert(error.message);
+
+    await loadStock();
+
+    await loadMerchantStock();
+}
+
+
+// ===================================
+// 13. ออกจากระบบแม่ค้า
+// ===================================
+
+async function logout() {
+
+    if(channel) await db.removeChannel(channel);
+
+    await db.auth.signOut();
+
+    showShop();
+}
+
+
+// ===================================
+// 14. เริ่มต้นเว็บไซต์
+// ===================================
+
+(async()=>{
+
+    if(
+        SUPABASE_URL.startsWith("https://")
+        &&
+        !SUPABASE_ANON_KEY.includes("ใส่_")
+    ) {
+
+        await loadStock();
+
+        let {data:{session}} = await db.auth.getSession();
+
+        if(session) await enterMerchant();
+
+    } else {
+
+        $("toppings").textContent =
+            "ใส่ Project URL และ anon key ในโค้ดก่อนใช้งาน";
+
+    }
+
+})();
+
+</script>
+
+</body>
+</html>
